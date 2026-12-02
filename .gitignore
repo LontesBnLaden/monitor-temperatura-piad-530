@@ -1,0 +1,14 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Local readings and generated screenshots
+historial*.csv
+evidencia_*.png
+
+# Local reports and the unrelated Word report generator
+*.docx
+*.xlsx
+generar_informe.py
+Monitor_de_Temperatura_Seminario_II (1).html

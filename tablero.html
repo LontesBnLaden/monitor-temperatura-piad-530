@@ -1,0 +1,1074 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#10263f">
+<title>Monitor de temperatura · Seminario II</title>
+<style>
+:root {
+  color-scheme: light;
+  --ink: #172b43;
+  --muted: #64758a;
+  --line: #e3eaf2;
+  --blue: #2874e8;
+  --teal: #0c9b8a;
+  --green: #14845d;
+  --red: #d34b50;
+  --amber: #d28a16;
+  --canvas: #f3f6fb;
+  --white: #fff;
+  font-family: Inter, "Segoe UI", system-ui, sans-serif;
+}
+* { box-sizing: border-box }
+body { margin: 0; background: var(--canvas); color: var(--ink); line-height: 1.5 }
+button, input, select, textarea { font: inherit }
+button { cursor: pointer }
+.shell { max-width: 1280px; margin: auto; padding: 28px 30px 48px }
+.hero {
+  position: relative; overflow: hidden; display: flex; justify-content: space-between;
+  align-items: center; gap: 24px; min-height: 205px; padding: 32px 38px;
+  color: white; border-radius: 22px;
+  background: linear-gradient(115deg, #10263f 2%, #174e76 56%, #2874e8 100%);
+  box-shadow: 0 16px 38px #123c6629;
+}
+.hero:after { content: ""; position: absolute; width: 310px; height: 310px; right: 15%; top: -190px;
+  border: 1px solid #ffffff25; border-radius: 50%; box-shadow: 0 0 0 34px #ffffff0d, 0 0 0 70px #ffffff08 }
+.hero-copy, .hero-side { position: relative; z-index: 1 }
+.eyebrow { margin: 0 0 8px; color: #b8d9f4; font-size: 13px; font-weight: 750; letter-spacing: .12em; text-transform: uppercase }
+h1 { margin: 0; font-size: clamp(29px, 4vw, 43px); letter-spacing: -.04em; line-height: 1.08 }
+.hero-copy > p:last-child { margin: 12px 0 0; color: #d7e8f5 }
+.hero-side { display: grid; justify-items: end; gap: 12px; min-width: 190px }
+.limit-badge { border: 1px solid #ffffff4d; background: #ffffff16; padding: 9px 14px; border-radius: 999px; font-weight: 700 }
+.hero-status { display: grid; justify-items: end; color: #d7e8f5; font-size: 13px }
+.hero-status strong { color: white; font-size: 19px }
+.hero-status strong.normal { color: #b7f4d8 }
+.hero-status strong.alerta { color: #ffd1d4 }
+.hero-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px }
+.button.ghost { color: white; background: #ffffff16; border-color: #ffffff55 }
+.button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px;
+  padding: 9px 15px; color: var(--ink); background: white; border: 1px solid var(--line); border-radius: 10px;
+  font-weight: 700; text-decoration: none; transition: transform .15s, box-shadow .15s, background .15s }
+.button:hover { transform: translateY(-1px); box-shadow: 0 5px 13px #122d4a19 }
+.button.primary { color: white; background: var(--blue); border-color: var(--blue) }
+.button.excel { color: white; background: #16845d; border-color: #16845d }
+.button.secondary { color: #175a92; background: #edf5ff; border-color: #d7e8fc }
+.button.danger { color: #a9363d; background: #fff3f2; border-color: #f3d9d7 }
+.button.compact { min-height: 36px; padding: 6px 11px; font-size: 13px }
+.button:disabled { opacity: .48; cursor: not-allowed; transform: none; box-shadow: none }
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 15px; margin: 20px 0 }
+.kpi, .panel, .zone-card { background: var(--white); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 5px 18px #1c3e6010 }
+.kpi { display: flex; align-items: center; gap: 13px; padding: 16px 18px }
+.kpi-icon { display: grid; place-items: center; width: 45px; height: 45px; flex: 0 0 45px; border-radius: 14px; font-size: 21px }
+.kpi-icon.blue { color: #266bd0; background: #eaf2ff }
+.kpi-icon.red { color: #c83e49; background: #fff0ef }
+.kpi-icon.green { color: #12805c; background: #e9f8f1 }
+.kpi-icon.violet { color: #7756c5; background: #f2edff }
+.kpi-label { color: var(--muted); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em }
+.kpi-value { margin-top: 2px; font-size: 24px; font-weight: 800; line-height: 1.1 }
+.section-heading { display: flex; justify-content: space-between; align-items: end; gap: 14px; margin: 26px 0 12px }
+.section-heading h2, .panel h2 { margin: 0; font-size: 19px; letter-spacing: -.02em }
+.section-heading p, .subtle { margin: 3px 0 0; color: var(--muted); font-size: 13px }
+.zones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px }
+.zone-card { position: relative; overflow: hidden; padding: 18px 19px; border-top: 4px solid #8da1b7 }
+.zone-card.normal { border-top-color: var(--green) }
+.zone-card.alerta { border-top-color: var(--red) }
+.zone-title { display: flex; justify-content: space-between; align-items: center; gap: 8px }
+.zone-title h3 { margin: 0; font-size: 15px }
+.zone-icon { display: grid; place-items: center; width: 34px; height: 34px; color: #3b6ea2; background: #edf5ff; border-radius: 11px }
+.zone-value { margin: 11px 0 2px; font-size: 31px; font-weight: 800; letter-spacing: -.04em }
+.zone-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px }
+.state-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border-radius: 999px;
+  color: var(--muted); background: #f1f4f8; font-size: 11px; font-weight: 800; letter-spacing: .04em }
+.state-pill:before { content: ""; width: 7px; height: 7px; background: currentColor; border-radius: 50% }
+.state-pill.normal { color: var(--green); background: #e9f8f1 }
+.state-pill.alerta { color: #c63f48; background: #fff0ef }
+.zone-time { margin: 10px 0 0; color: var(--muted); font-size: 12px }
+.zone-note { margin: 7px 0 0; color: #44566d; font-size: 12px; overflow-wrap: anywhere }
+.analytics-heading { align-items: end }
+.analytics-tools { display: flex; align-items: center; gap: 9px }
+.analytics-tools label { color: var(--muted); font-size: 12px; font-weight: 700 }
+.analytics-tools select { min-height: 38px; padding: 7px 10px; color: var(--ink); background: white; border: 1px solid var(--line); border-radius: 9px }
+.analytics-count { color: var(--muted); font-size: 12px; white-space: nowrap }
+.analytics-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px }
+.analytics-card { padding: 17px 18px; background: white; border: 1px solid var(--line); border-radius: 15px; box-shadow: 0 5px 18px #1c3e6010 }
+.analytics-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px }
+.analytics-card h3 { margin: 0; font-size: 15px }
+.analytics-badge { padding: 4px 8px; border-radius: 999px; color: var(--muted); background: #f1f4f8; font-size: 10px; font-weight: 800; white-space: nowrap }
+.analytics-badge.alerta { color: #c63f48; background: #fff0ef }
+.analytics-badge.normal { color: var(--green); background: #e9f8f1 }
+.analytics-average { display: flex; align-items: baseline; gap: 7px; margin: 13px 0 10px }
+.analytics-average strong { font-size: 28px; letter-spacing: -.04em }
+.analytics-average span { color: var(--muted); font-size: 12px }
+.analytics-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 11px 0; border-top: 1px solid #edf1f6; border-bottom: 1px solid #edf1f6 }
+.analytics-stat { display: grid; gap: 2px }
+.analytics-stat span { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: .04em }
+.analytics-stat strong { font-size: 13px }
+.analytics-meter { height: 7px; margin: 12px 0 5px; overflow: hidden; background: #edf1f6; border-radius: 99px }
+.analytics-meter span { display: block; height: 100%; background: linear-gradient(90deg, #18a779, #e1a130, #d34b50); border-radius: inherit; transition: width .25s }
+.analytics-foot { margin: 0; color: var(--muted); font-size: 11px }
+.layout { display: grid; grid-template-columns: minmax(310px, .86fr) minmax(0, 1.4fr); gap: 16px; margin-top: 18px }
+.panel { padding: 20px }
+.panel-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 15px }
+.panel-heading p { margin: 4px 0 0; color: var(--muted); font-size: 13px }
+.field { display: grid; gap: 6px; margin: 13px 0 }
+.field label { font-size: 13px; font-weight: 750 }
+.field input, .field select, .field textarea, .filter-control {
+  width: 100%; min-height: 42px; padding: 9px 11px; color: var(--ink); background: white;
+  border: 1px solid #d6e0ea; border-radius: 9px; outline: none
+}
+.field textarea { min-height: 68px; resize: vertical }
+.field input:focus, .field select:focus, .field textarea:focus, .filter-control:focus {
+  border-color: #6ca5ed; box-shadow: 0 0 0 3px #2874e81c
+}
+.field-hint { color: var(--muted); font-size: 11px }
+.quick-label { margin: 13px 0 7px; color: var(--muted); font-size: 12px; font-weight: 700 }
+.quick-values { display: flex; flex-wrap: wrap; gap: 7px }
+.quick-value { padding: 6px 9px; color: #315576; background: #f3f7fc; border: 1px solid #e1eaf3; border-radius: 8px; font-size: 12px; font-weight: 750 }
+.quick-value:hover { color: #155eb7; background: #eaf2ff }
+.preview { display: flex; justify-content: space-between; align-items: center; margin: 14px 0; padding: 11px 13px; background: #f5f8fc; border-radius: 10px }
+.preview-label { color: var(--muted); font-size: 12px; font-weight: 700 }
+.preview-value { font-size: 13px; font-weight: 800 }
+.preview-value.normal { color: var(--green) }
+.preview-value.alerta { color: var(--red) }
+.form-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px }
+.message { min-height: 21px; margin: 10px 0 0; color: var(--green); font-size: 12px }
+.message.error { color: var(--red) }
+.chart-tools { display: flex; align-items: center; gap: 8px; margin: 0 0 5px }
+.chart-tools label { color: var(--muted); font-size: 12px; font-weight: 700 }
+.chart-tools select { width: auto; min-width: 150px; min-height: 36px; padding: 6px 9px; border: 1px solid var(--line); border-radius: 8px; background: white }
+.chart-wrap { height: 285px; margin-top: 9px }
+canvas { display: block; width: 100%; height: 100% }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; color: var(--muted); font-size: 11px }
+.legend span { display: inline-flex; align-items: center; gap: 6px }
+.legend i { width: 9px; height: 9px; display: inline-block; border-radius: 50%; background: var(--blue) }
+.legend i.alert-dot { background: var(--red) }
+.legend i.threshold { width: 15px; height: 2px; border-radius: 0; background: var(--red) }
+.history-panel { margin-top: 17px }
+.history-head { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px }
+.history-actions { display: flex; flex-wrap: wrap; gap: 7px }
+.import-label { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 10px;
+  color: #175a92; background: #edf5ff; border: 1px solid #d7e8fc; border-radius: 9px; font-size: 13px; font-weight: 700; cursor: pointer }
+.import-label input { width: 160px; max-width: 36vw; color: var(--muted); font-size: 11px }
+.filters { display: grid; grid-template-columns: minmax(180px, 1.3fr) repeat(3, minmax(130px, 1fr)) auto auto;
+  align-items: end; gap: 10px; padding: 13px; margin: 16px 0 10px; background: #f6f8fb; border: 1px solid #edf1f6; border-radius: 12px }
+.filter-field { display: grid; gap: 5px }
+.filter-field span { color: var(--muted); font-size: 11px; font-weight: 750 }
+.filter-field input, .filter-field select { min-width: 0; height: 36px; padding: 6px 8px; color: var(--ink); background: white; border: 1px solid #d8e2ec; border-radius: 8px }
+.check-filter { display: flex; align-items: center; gap: 7px; min-height: 36px; font-size: 12px; font-weight: 700; white-space: nowrap }
+.check-filter input { width: 16px; height: 16px; accent-color: var(--blue) }
+.history-count { margin: 8px 0; color: var(--muted); font-size: 12px }
+.table-wrap { overflow: auto; border: 1px solid var(--line); border-radius: 11px }
+table { width: 100%; border-collapse: collapse; white-space: nowrap }
+th, td { padding: 10px 12px; border-bottom: 1px solid #edf1f6; text-align: left; font-size: 12px }
+th { position: sticky; top: 0; color: #5e7086; background: #f8fafc; font-size: 11px; text-transform: uppercase; letter-spacing: .04em }
+.sort-button { display: inline-flex; align-items: center; gap: 6px; padding: 2px 0; color: inherit; background: none; border: 0; font: inherit; font-weight: 800; letter-spacing: inherit; text-transform: inherit }
+.sort-button:hover { color: var(--blue) }
+.sort-indicator { color: #8a9aae; font-size: 13px }
+tbody tr:last-child td { border-bottom: 0 }
+tbody tr:hover { background: #f7faff }
+.temp-cell { font-weight: 800 }
+.note-cell { max-width: 250px; overflow: hidden; text-overflow: ellipsis }
+.empty-cell { padding: 25px; color: var(--muted); text-align: center }
+.bottom-note { margin: 14px 2px 0; color: var(--muted); font-size: 11px }
+:focus-visible { outline: 3px solid #2874e866; outline-offset: 2px }
+@media (max-width: 940px) {
+  .layout { grid-template-columns: 1fr }
+  .filters { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+}
+@media (max-width: 650px) {
+  .shell { padding: 14px 12px 30px }
+  .hero { display: block; min-height: 0; padding: 25px 22px; border-radius: 17px }
+  .hero-side { justify-items: start; margin-top: 20px }
+  .hero-status { justify-items: start }
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin: 13px 0 }
+  .kpi { gap: 9px; padding: 12px 10px }
+  .kpi-icon { width: 37px; height: 37px; flex-basis: 37px; font-size: 17px }
+  .kpi-value { font-size: 20px }
+  .kpi-label { font-size: 10px }
+  .zones { grid-template-columns: 1fr; gap: 9px }
+  .analytics-grid { grid-template-columns: 1fr; gap: 9px }
+  .analytics-heading { align-items: flex-start }
+  .analytics-tools { flex-wrap: wrap }
+  .analytics-card { padding: 14px 16px }
+  .zone-card { padding: 14px 16px }
+  .zone-value { margin: 7px 0 2px; font-size: 27px }
+  .section-heading { align-items: flex-start; flex-direction: column; margin-top: 21px }
+  .panel { padding: 15px }
+  .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px }
+  .chart-wrap { height: 235px }
+  .import-label { align-items: flex-start; flex-direction: column }
+  .import-label input { width: 180px; max-width: 70vw }
+  th, td { padding: 9px }
+}
+</style>
+</head>
+<body>
+<main class="shell">
+  <header class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow">SENATI · Seminario de Complementación Práctica II</p>
+      <h1>Control térmico del almacén</h1>
+      <p>Monitoreo simulado por zona · Registra, compara y consulta tus lecturas.</p>
+    </div>
+    <div class="hero-side">
+      <span class="limit-badge">Umbral de alerta: 25,0 °C</span>
+      <div class="hero-status"><span>Estado general</span><strong id="overall-state">Sin lecturas</strong></div>
+      <div class="hero-actions">
+        <button id="load-demo" class="button ghost" type="button">▷ Cargar demo visual</button>
+        <a class="button" href="#entry-panel">＋ Registrar lectura</a>
+      </div>
+    </div>
+  </header>
+
+  <section class="kpis" aria-label="Resumen del almacén">
+    <article class="kpi"><span class="kpi-icon blue">▤</span><div><div class="kpi-label">Lecturas registradas</div><div id="kpi-total" class="kpi-value">0</div></div></article>
+    <article class="kpi"><span class="kpi-icon red">⚠</span><div><div class="kpi-label">Alertas</div><div id="kpi-alerts" class="kpi-value">0</div></div></article>
+    <article class="kpi"><span class="kpi-icon green">✓</span><div><div class="kpi-label">Lecturas normales</div><div id="kpi-normal" class="kpi-value">0</div></div></article>
+    <article class="kpi"><span class="kpi-icon violet">◷</span><div><div class="kpi-label">Última actualización</div><div id="kpi-updated" class="kpi-value" style="font-size:15px">—</div></div></article>
+  </section>
+
+  <div class="section-heading">
+    <div><h2>Estado por zona</h2><p>Última lectura registrada en cada área del almacén.</p></div>
+    <span class="subtle">3 zonas monitoreadas</span>
+  </div>
+  <section id="zones" class="zones" aria-label="Última lectura por zona"></section>
+
+  <section id="analytics-panel" aria-labelledby="analytics-title">
+    <div class="section-heading analytics-heading">
+      <div>
+        <h2 id="analytics-title">Análisis por zona</h2>
+        <p>Promedios, extremos y proporción de alertas en el período seleccionado.</p>
+      </div>
+      <div class="analytics-tools">
+        <label for="analytics-range">Período</label>
+        <select id="analytics-range">
+          <option value="24h">Últimas 24 horas</option>
+          <option value="7d">Últimos 7 días</option>
+          <option value="all">Todo el historial</option>
+        </select>
+        <span id="analytics-count" class="analytics-count"></span>
+      </div>
+    </div>
+    <div id="analytics" class="analytics-grid"></div>
+  </section>
+
+  <div class="layout">
+    <section id="entry-panel" class="panel">
+      <div class="panel-heading"><div><h2>Nueva lectura</h2><p>Completa los datos de la medición simulada.</p></div></div>
+      <form id="entry">
+        <div class="field"><label for="zone">Zona de almacenamiento</label><select id="zone" required></select></div>
+        <div class="field"><label for="temp">Temperatura (°C)</label><input id="temp" inputmode="decimal" value="24,9" placeholder="Ej.: 24,9" required aria-describedby="temp-hint"><span id="temp-hint" class="field-hint">Acepta coma o punto decimal, entre −50 y 100 °C.</span></div>
+        <div class="field"><label for="reading-time">Fecha y hora de lectura</label><input id="reading-time" type="datetime-local" required></div>
+        <div class="field"><label for="note">Observación <span class="subtle">(opcional)</span></label><textarea id="note" maxlength="160" placeholder="Ej.: puerta abierta durante la descarga"></textarea></div>
+        <div class="quick-label">Valores de prueba rápida</div>
+        <div class="quick-values" aria-label="Temperaturas de prueba">
+          <button class="quick-value" type="button" data-temp="23.0">23,0 °C</button>
+          <button class="quick-value" type="button" data-temp="24.9">24,9 °C</button>
+          <button class="quick-value" type="button" data-temp="25.0">25,0 °C</button>
+          <button class="quick-value" type="button" data-temp="25.1">25,1 °C</button>
+          <button class="quick-value" type="button" data-temp="25.3">25,3 °C</button>
+        </div>
+        <div class="preview"><span class="preview-label">Estado según regla ≥ 25,0 °C</span><strong id="preview-state" class="preview-value">Ingresa temperatura</strong></div>
+        <div class="form-actions">
+          <button class="button primary" type="submit">＋ Registrar lectura</button>
+          <button class="button secondary" type="button" id="random-reading">⚄ Lectura aleatoria</button>
+          <button class="button" type="button" id="series">Cargar cinco pruebas</button>
+        </div>
+      </form>
+      <p id="message" class="message" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="panel">
+      <div class="panel-heading"><div><h2>Tendencia de temperatura</h2><p>Últimas 20 lecturas de la zona seleccionada.</p></div></div>
+      <div class="chart-tools"><label for="chart-zone">Zona</label><select id="chart-zone"></select></div>
+      <div class="chart-wrap"><canvas id="chart" role="img" aria-label="Gráfico de temperaturas registradas"></canvas></div>
+      <div class="legend"><span><i></i>Lectura normal</span><span><i class="alert-dot"></i>Lectura en alerta</span><span><i class="threshold"></i>Umbral 25,0 °C</span></div>
+    </section>
+  </div>
+
+  <section id="history-panel" class="panel history-panel">
+    <div class="history-head">
+      <div class="panel-heading" style="margin:0"><div><h2>Historial de lecturas</h2><p>Filtra, importa o exporta los registros del navegador y del modelo.</p></div></div>
+      <div class="history-actions">
+        <label class="import-label">⇧ Importar CSV<input id="csv-file" type="file" accept=".csv,text/csv" aria-label="Importar historial CSV del monitor"></label>
+        <button id="export-excel" class="button excel compact" type="button">▦ Excel (.xlsx)</button>
+        <button id="export" class="button secondary compact" type="button">⇩ CSV</button>
+        <button id="clear-history" class="button danger compact" type="button">Vaciar historial</button>
+      </div>
+    </div>
+    <div class="filters">
+      <label class="filter-field"><span>Buscar</span><input id="history-search" type="search" class="filter-control" placeholder="Zona, temperatura u observación"></label>
+      <label class="filter-field"><span>Zona</span><select id="history-zone" class="filter-control"><option value="">Todas las zonas</option></select></label>
+      <label class="filter-field"><span>Desde</span><input id="date-from" type="date" class="filter-control"></label>
+      <label class="filter-field"><span>Hasta</span><input id="date-to" type="date" class="filter-control"></label>
+      <label class="check-filter"><input type="checkbox" id="only-alerts"> Solo alertas</label>
+      <button id="clear-filters" class="button compact" type="button">Limpiar filtros</button>
+    </div>
+    <p class="history-count" id="count"></p>
+    <div class="table-wrap">
+      <table><thead><tr>
+        <th scope="col" data-history-sort="at"><button class="sort-button" type="button">Fecha y hora <span class="sort-indicator" aria-hidden="true">↕</span></button></th>
+        <th scope="col" data-history-sort="zone"><button class="sort-button" type="button">Zona <span class="sort-indicator" aria-hidden="true">↕</span></button></th>
+        <th scope="col" data-history-sort="temp"><button class="sort-button" type="button">Temperatura <span class="sort-indicator" aria-hidden="true">↕</span></button></th>
+        <th scope="col" data-history-sort="state"><button class="sort-button" type="button">Estado <span class="sort-indicator" aria-hidden="true">↕</span></button></th>
+        <th scope="col" data-history-sort="note"><button class="sort-button" type="button">Observación <span class="sort-indicator" aria-hidden="true">↕</span></button></th>
+      </tr></thead><tbody id="rows"></tbody></table>
+    </div>
+    <p class="bottom-note">Los datos se guardan en este navegador. El estado que muestra el tablero se calcula con la regla fija de 25,0 °C.</p>
+  </section>
+</main>
+<script src="excel_export.js"></script>
+<script>
+"use strict";
+const LIMIT = 25;
+const ZONES = ["Recepción", "Almacenamiento", "Despacho"];
+const STORAGE = "seminario-monitor-temperatura-v1";
+const $ = id => document.getElementById(id);
+const format = new Intl.NumberFormat("es-PE", {minimumFractionDigits:1, maximumFractionDigits:2});
+const time = new Intl.DateTimeFormat("es-PE", {dateStyle:"short", timeStyle:"medium"});
+const state = temp => temp >= LIMIT ? "ALERTA" : "NORMAL";
+let readings = [];
+let storageWarning = "";
+let historySort = {key:"at", direction:"desc"};
+
+function localDateTimeValue(date = new Date()) {
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+  return local.toISOString().slice(0, 16);
+}
+function localDateStamp(date = new Date()) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+function setMessage(text, isError=false) {
+  $("message").textContent = text;
+  $("message").classList.toggle("error", isError);
+}
+function persistReadings() {
+  try {
+    localStorage.setItem(STORAGE, JSON.stringify(readings));
+    return true;
+  } catch {
+    return false;
+  }
+}
+function parseTemp(input) {
+  const value = input.trim();
+  if (!/^[+-]?\d+(?:[,.]\d{1,2})?$/.test(value)) return null;
+  const result = Number(value.replace(",", "."));
+  return Number.isFinite(result) && result >= -50 && result <= 100 ? result : null;
+}
+function parseCsvRow(line, delimiter) {
+  const fields = [];
+  let field = "";
+  let quoted = false;
+  for (let index = 0; index < line.length; index += 1) {
+    const character = line[index];
+    if (character === '"' && quoted && line[index + 1] === '"') {
+      field += '"';
+      index += 1;
+    } else if (character === '"') {
+      quoted = !quoted;
+    } else if (character === delimiter && !quoted) {
+      fields.push(field.trim());
+      field = "";
+    } else {
+      field += character;
+    }
+  }
+  if (quoted) throw new Error("El CSV contiene comillas sin cerrar.");
+  fields.push(field.trim());
+  return fields;
+}
+function normalizeHeader(value) {
+  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+function parseCsvTimestamp(value) {
+  if (/^\d{4}-\d{2}-\d{2}T/.test(value)) {
+    const timestamp = Date.parse(value);
+    return Number.isFinite(timestamp) ? timestamp : null;
+  }
+  let match = value.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})$/);
+  let year, month, day, hour, minute, second;
+  if (match) {
+    [, year, month, day, hour, minute, second] = match;
+  } else {
+    match = value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4}),?\s+(\d{1,2}):(\d{2}):(\d{2})(?:\s*([ap])\.?\s*m\.?)?$/i);
+    if (!match) return null;
+    [, day, month, year, hour, minute, second] = match;
+    const meridiem = match[7] ? match[7].toLowerCase() : "";
+    if (year.length === 2) year = "20" + year;
+    hour = Number(hour);
+    if (meridiem === "p" && hour < 12) hour += 12;
+    if (meridiem === "a" && hour === 12) hour = 0;
+  }
+  year = Number(year);
+  month = Number(month);
+  day = Number(day);
+  hour = Number(hour);
+  minute = Number(minute);
+  second = Number(second);
+  const date = new Date(year, month - 1, day, hour, minute, second);
+  if (date.getFullYear() !== year || date.getMonth() !== month - 1 ||
+      date.getDate() !== day || date.getHours() !== hour ||
+      date.getMinutes() !== minute || date.getSeconds() !== second) return null;
+  return date.getTime();
+}
+function readingKey(row) {
+  return `${row.at}|${row.zone}|${row.temp.toFixed(2)}`;
+}
+function normalizeSearch(value) {
+  return String(value)
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLocaleLowerCase();
+}
+function readStoredData() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE) || "[]");
+    if (!Array.isArray(saved)) throw new Error("El historial no es una lista.");
+    readings = saved.filter(row =>
+      row && ZONES.includes(row.zone) && Number.isFinite(row.temp) &&
+      Number.isFinite(row.at) && Number.isFinite(new Date(row.at).getTime())
+    ).map(row => ({zone:row.zone, temp:row.temp, at:row.at, note:typeof row.note === "string" ? row.note : ""}));
+    if (readings.length !== saved.length) storageWarning = "Se omitieron filas dañadas del historial guardado.";
+  } catch {
+    storageWarning = "No se pudo leer el historial guardado del navegador.";
+  }
+  readings.sort((first, second) => first.at - second.at);
+}
+function addZones() {
+  for (const id of ["zone", "chart-zone"]) {
+    for (const zone of ZONES) $(id).add(new Option(zone, zone));
+  }
+  for (const zone of ZONES) $("history-zone").add(new Option(zone, zone));
+}
+function record(zone, values, at = Date.now(), note = "") {
+  readings.push(...values.map((temp, index) => ({zone, temp, at:at + index * 1000, note})));
+  readings.sort((first, second) => first.at - second.at);
+  const saved = persistReadings();
+  $("chart-zone").value = zone;
+  $("history-zone").value = zone;
+  render();
+  setMessage(
+    `${values.length === 1 ? "Lectura registrada" : `${values.length} lecturas registradas`} en ${zone}.` +
+    (saved ? "" : " No se guardaron al cerrar el navegador."),
+    !saved
+  );
+}
+function readLatest(zone) {
+  let latest = null;
+  for (const row of readings) if (row.zone === zone && (!latest || row.at > latest.at)) latest = row;
+  return latest;
+}
+function renderZones() {
+  const container = $("zones");
+  container.replaceChildren();
+  for (const [index, zone] of ZONES.entries()) {
+    const rows = readings.filter(row => row.zone === zone).sort((a, b) => b.at - a.at);
+    const latest = rows[0];
+    const card = document.createElement("article");
+    card.className = `zone-card ${latest ? state(latest.temp).toLowerCase() : ""}`;
+    const title = document.createElement("div");
+    title.className = "zone-title";
+    const heading = document.createElement("h3");
+    heading.textContent = zone;
+    const icon = document.createElement("span");
+    icon.className = "zone-icon";
+    icon.textContent = ["R", "A", "D"][index];
+    title.append(heading, icon);
+    card.append(title);
+    const value = document.createElement("p");
+    value.className = "zone-value";
+    value.textContent = latest ? `${format.format(latest.temp)} °C` : "—";
+    card.append(value);
+    const foot = document.createElement("div");
+    foot.className = "zone-foot";
+    const status = document.createElement("span");
+    status.className = `state-pill ${latest ? state(latest.temp).toLowerCase() : ""}`;
+    status.textContent = latest ? state(latest.temp) : "SIN LECTURAS";
+    const button = document.createElement("button");
+    button.className = "button compact";
+    button.type = "button";
+    button.dataset.filterZone = zone;
+    button.textContent = "Ver historial";
+    foot.append(status, button);
+    card.append(foot);
+    if (latest) {
+      const timestamp = document.createElement("p");
+      timestamp.className = "zone-time";
+      timestamp.textContent = `Actualizado ${time.format(latest.at)}`;
+      card.append(timestamp);
+      if (latest.note) {
+        const note = document.createElement("p");
+        note.className = "zone-note";
+        note.textContent = latest.note;
+        card.append(note);
+      }
+    } else {
+      const empty = document.createElement("p");
+      empty.className = "zone-time";
+      empty.textContent = "Aún no se registraron mediciones.";
+      card.append(empty);
+    }
+    container.append(card);
+  }
+  container.querySelectorAll("[data-filter-zone]").forEach(button => {
+    button.addEventListener("click", () => {
+      $("history-zone").value = button.dataset.filterZone;
+      $("history-search").value = "";
+      $("date-from").value = "";
+      $("date-to").value = "";
+      $("only-alerts").checked = false;
+      $("history-panel").scrollIntoView({behavior:"smooth"});
+      renderHistory();
+    });
+  });
+}
+function renderAnalytics() {
+  const range = $("analytics-range").value;
+  const span = range === "24h" ? 24 * 60 * 60 * 1000 : 7 * 24 * 60 * 60 * 1000;
+  const cutoff = range === "all" ? -Infinity : Date.now() - span;
+  const periodReadings = readings.filter(row => row.at >= cutoff);
+  const container = $("analytics");
+  container.replaceChildren();
+  $("analytics-count").textContent = `${periodReadings.length} lecturas`;
+
+  for (const zone of ZONES) {
+    const zoneReadings = periodReadings.filter(row => row.zone === zone);
+    const alertCount = zoneReadings.filter(row => state(row.temp) === "ALERTA").length;
+    const alertRate = zoneReadings.length ? alertCount / zoneReadings.length * 100 : 0;
+    const temperatures = zoneReadings.map(row => row.temp);
+    const average = temperatures.length
+      ? temperatures.reduce((sum, value) => sum + value, 0) / temperatures.length
+      : null;
+    const minimum = temperatures.length
+      ? temperatures.reduce((value, temperature) => Math.min(value, temperature), Infinity)
+      : null;
+    const maximum = temperatures.length
+      ? temperatures.reduce((value, temperature) => Math.max(value, temperature), -Infinity)
+      : null;
+    const card = document.createElement("article");
+    card.className = "analytics-card";
+
+    const head = document.createElement("div");
+    head.className = "analytics-card-head";
+    const title = document.createElement("h3");
+    title.textContent = zone;
+    const badge = document.createElement("span");
+    badge.className = `analytics-badge ${alertCount ? "alerta" : zoneReadings.length ? "normal" : ""}`;
+    badge.textContent = zoneReadings.length
+      ? alertCount ? `${alertCount} ALERTAS` : "SIN ALERTAS"
+      : "SIN DATOS";
+    head.append(title, badge);
+    card.append(head);
+
+    const averageLine = document.createElement("div");
+    averageLine.className = "analytics-average";
+    const averageValue = document.createElement("strong");
+    averageValue.textContent = average === null ? "—" : `${format.format(average)} °C`;
+    const averageLabel = document.createElement("span");
+    averageLabel.textContent = "promedio";
+    averageLine.append(averageValue, averageLabel);
+    card.append(averageLine);
+
+    const stats = document.createElement("div");
+    stats.className = "analytics-stats";
+    for (const [label, value] of [
+      ["Mínima", minimum === null ? "—" : `${format.format(minimum)} °C`],
+      ["Máxima", maximum === null ? "—" : `${format.format(maximum)} °C`],
+      ["Muestras", String(zoneReadings.length)],
+    ]) {
+      const stat = document.createElement("div");
+      stat.className = "analytics-stat";
+      const statLabel = document.createElement("span");
+      statLabel.textContent = label;
+      const statValue = document.createElement("strong");
+      statValue.textContent = value;
+      stat.append(statLabel, statValue);
+      stats.append(stat);
+    }
+    card.append(stats);
+
+    const meter = document.createElement("div");
+    meter.className = "analytics-meter";
+    meter.setAttribute("role", "progressbar");
+    meter.setAttribute("aria-label", `Porcentaje de alertas en ${zone}`);
+    meter.setAttribute("aria-valuemin", "0");
+    meter.setAttribute("aria-valuemax", "100");
+    meter.setAttribute("aria-valuenow", alertRate.toFixed(1));
+    const fill = document.createElement("span");
+    fill.style.width = `${alertRate}%`;
+    meter.append(fill);
+    card.append(meter);
+
+    const footer = document.createElement("p");
+    footer.className = "analytics-foot";
+    footer.textContent = zoneReadings.length
+      ? `${alertRate.toFixed(1)}% de las lecturas superaron el umbral.`
+      : "Sin lecturas en este período.";
+    card.append(footer);
+    container.append(card);
+  }
+}
+function visibleRows() {
+  const zone = $("history-zone").value;
+  const query = normalizeSearch($("history-search").value.trim());
+  const from = $("date-from").value ? new Date(`${$("date-from").value}T00:00:00`).getTime() : -Infinity;
+  const to = $("date-to").value ? new Date(`${$("date-to").value}T23:59:59.999`).getTime() : Infinity;
+  const filtered = readings.filter(row =>
+    (!zone || row.zone === zone) &&
+    (!query || [row.zone, format.format(row.temp), row.temp.toFixed(2), state(row.temp), row.note]
+      .some(value => normalizeSearch(value).includes(query))) &&
+    (!$("only-alerts").checked || state(row.temp) === "ALERTA") &&
+    row.at >= from && row.at <= to
+  );
+  const compareText = (first, second) => first.localeCompare(second, "es", {sensitivity:"base"});
+  const compare = {
+    at:(first, second) => first.at - second.at,
+    zone:(first, second) => compareText(first.zone, second.zone),
+    temp:(first, second) => first.temp - second.temp,
+    state:(first, second) => compareText(state(first.temp), state(second.temp)),
+    note:(first, second) => compareText(first.note || "", second.note || ""),
+  }[historySort.key];
+  return filtered.slice().sort((first, second) => {
+    const result = compare(first, second);
+    if (result) return historySort.direction === "asc" ? result : -result;
+    return second.at - first.at;
+  });
+}
+function addCell(row, value, className = "") {
+  const cell = row.insertCell();
+  cell.textContent = value;
+  if (className) cell.className = className;
+  return cell;
+}
+function renderHistory() {
+  const visible = visibleRows();
+  const alertCount = readings.filter(row => state(row.temp) === "ALERTA").length;
+  $("count").textContent = `${visible.length} visibles · ${readings.length} lecturas totales · ${alertCount} alertas`;
+  const tbody = $("rows");
+  tbody.replaceChildren();
+  if (!visible.length) {
+    const cell = addCell(tbody.insertRow(), "No hay lecturas que coincidan con estos filtros.", "empty-cell");
+    cell.colSpan = 5;
+  }
+  for (const row of visible) {
+    const line = tbody.insertRow();
+    addCell(line, time.format(row.at));
+    addCell(line, row.zone);
+    addCell(line, `${format.format(row.temp)} °C`, "temp-cell");
+    const stateCell = addCell(line, state(row.temp));
+    stateCell.className = `state-pill ${state(row.temp).toLowerCase()}`;
+    addCell(line, row.note || "—", "note-cell");
+  }
+  document.querySelectorAll("[data-history-sort]").forEach(header => {
+    const active = header.dataset.historySort === historySort.key;
+    header.setAttribute("aria-sort", active
+      ? historySort.direction === "asc" ? "ascending" : "descending"
+      : "none");
+    header.querySelector(".sort-indicator").textContent = active
+      ? historySort.direction === "asc" ? "↑" : "↓"
+      : "↕";
+  });
+  $("export").disabled = !visible.length;
+  $("export-excel").disabled = !visible.length;
+}
+function renderKpis() {
+  const alerts = readings.filter(row => state(row.temp) === "ALERTA").length;
+  const normal = readings.length - alerts;
+  const latest = readings.reduce((current, row) => !current || row.at > current.at ? row : current, null);
+  const activeAlerts = ZONES.filter(zone => {
+    const last = readLatest(zone);
+    return last && state(last.temp) === "ALERTA";
+  }).length;
+  $("kpi-total").textContent = String(readings.length);
+  $("kpi-alerts").textContent = String(alerts);
+  $("kpi-normal").textContent = String(normal);
+  $("kpi-updated").textContent = latest ? time.format(latest.at) : "—";
+  const overall = $("overall-state");
+  overall.className = activeAlerts ? "alerta" : "normal";
+  overall.textContent = !latest ? "Sin lecturas" : activeAlerts ? `${activeAlerts} zona${activeAlerts === 1 ? "" : "s"} en alerta` : "NORMAL";
+}
+function drawChart() {
+  const canvas = $("chart");
+  const {width, height} = canvas.getBoundingClientRect();
+  if (!width || !height) return;
+  const scale = window.devicePixelRatio || 1;
+  canvas.width = Math.round(width * scale);
+  canvas.height = Math.round(height * scale);
+  const ctx = canvas.getContext("2d");
+  ctx.scale(scale, scale);
+  ctx.clearRect(0, 0, width, height);
+  const values = readings.filter(row => row.zone === $("chart-zone").value).slice(-20).map(row => row.temp);
+  ctx.font = "12px system-ui";
+  ctx.fillStyle = "#64758a";
+  if (!values.length) {
+    ctx.fillText("Registra una lectura para ver la tendencia de esta zona.", 14, 30);
+    return;
+  }
+  const top = 18, bottom = height - 33, left = 43, right = width - 18;
+  const low = Math.min(LIMIT, ...values);
+  const high = Math.max(LIMIT, ...values);
+  const padding = Math.max(1, (high - low) * 0.12);
+  const min = Math.floor(low - padding);
+  const max = Math.ceil(high + padding);
+  const y = value => bottom - (bottom - top) * (value - min) / (max - min);
+  const x = index => values.length === 1 ? (left + right) / 2 : left + index * (right - left) / (values.length - 1);
+  for (const value of [min, LIMIT, max]) {
+    ctx.beginPath();
+    ctx.strokeStyle = value === LIMIT ? "#d34b50" : "#e5ebf2";
+    ctx.setLineDash(value === LIMIT ? [6, 4] : []);
+    ctx.moveTo(left, y(value));
+    ctx.lineTo(right, y(value));
+    ctx.stroke();
+    ctx.fillText(format.format(value), 3, y(value) + 4);
+  }
+  ctx.setLineDash([]);
+  ctx.beginPath();
+  ctx.strokeStyle = "#2874e8";
+  ctx.lineWidth = 2.5;
+  values.forEach((value, index) => index ? ctx.lineTo(x(index), y(value)) : ctx.moveTo(x(index), y(value)));
+  ctx.stroke();
+  values.forEach((value, index) => {
+    ctx.beginPath();
+    ctx.fillStyle = value >= LIMIT ? "#d34b50" : "#0c9b8a";
+    ctx.arc(x(index), y(value), 4.5, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.fillStyle = "#64758a";
+  ctx.fillText("Lecturas recientes →", left, height - 8);
+}
+function render() {
+  renderKpis();
+  renderZones();
+  renderAnalytics();
+  renderHistory();
+  drawChart();
+  $("load-demo").disabled = readings.length > 0;
+}
+function csvCell(value) {
+  const text = String(value);
+  return /[;"\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+function makeExcelCover(rows) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1200;
+  canvas.height = 260;
+  const context = canvas.getContext("2d");
+  const gradient = context.createLinearGradient(0, 0, canvas.width, 0);
+  gradient.addColorStop(0, "#10263f");
+  gradient.addColorStop(0.58, "#174e76");
+  gradient.addColorStop(1, "#2874e8");
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, canvas.width, canvas.height);
+
+  context.strokeStyle = "rgba(255,255,255,.12)";
+  context.lineWidth = 2;
+  for (const radius of [85, 125, 165]) {
+    context.beginPath();
+    context.arc(1120, 20, radius, 0, Math.PI * 2);
+    context.stroke();
+  }
+  context.strokeStyle = "#b8d9f4";
+  context.lineWidth = 7;
+  context.beginPath();
+  context.moveTo(52, 48);
+  context.lineTo(52, 91);
+  context.stroke();
+  context.fillStyle = "#b8d9f4";
+  context.beginPath();
+  context.arc(52, 99, 11, 0, Math.PI * 2);
+  context.fill();
+
+  const alerts = rows.filter(row => state(row.temp) === "ALERTA").length;
+  const normals = rows.length - alerts;
+  const average = rows.reduce((sum, row) => sum + row.temp, 0) / rows.length;
+  context.fillStyle = "#d7e8f5";
+  context.font = "600 13px Segoe UI, sans-serif";
+  context.fillText("SENATI  ·  SEMINARIO DE COMPLEMENTACIÓN PRÁCTICA II", 83, 47);
+  context.fillStyle = "#ffffff";
+  context.font = "700 30px Segoe UI, sans-serif";
+  context.fillText("INFORME DE MONITOREO TÉRMICO", 82, 88);
+  context.fillStyle = "#d7e8f5";
+  context.font = "14px Segoe UI, sans-serif";
+  context.fillText("Control de temperatura del almacén · Reporte Excel listo para presentar", 84, 116);
+
+  const metrics = [
+    ["LECTURAS EXPORTADAS", String(rows.length)],
+    ["ALERTAS", String(alerts)],
+    ["LECTURAS NORMALES", String(normals)],
+    ["PROMEDIO", `${format.format(average)} °C`],
+  ];
+  metrics.forEach(([label, value], index) => {
+    const x = 48 + index * 226;
+    context.fillStyle = "rgba(255,255,255,.13)";
+    context.fillRect(x, 151, 208, 78);
+    context.strokeStyle = "rgba(255,255,255,.28)";
+    context.lineWidth = 1;
+    context.strokeRect(x, 151, 208, 78);
+    context.fillStyle = "#d7e8f5";
+    context.font = "600 11px Segoe UI, sans-serif";
+    context.fillText(label, x + 14, 176);
+    context.fillStyle = "#ffffff";
+    context.font = "700 23px Segoe UI, sans-serif";
+    context.fillText(value, x + 14, 211);
+  });
+  context.fillStyle = "#ffffff";
+  context.font = "700 12px Segoe UI, sans-serif";
+  context.fillText("UMBRAL FIJO: 25,0 °C", 950, 210);
+
+  const base64 = canvas.toDataURL("image/png").split(",")[1];
+  const binary = atob(base64);
+  const image = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index++) image[index] = binary.charCodeAt(index);
+  return image;
+}
+function excelFilterDescription() {
+  const filters = [];
+  if ($("history-zone").value) filters.push(`Zona: ${$("history-zone").value}`);
+  if ($("date-from").value) filters.push(`Desde: ${$("date-from").value}`);
+  if ($("date-to").value) filters.push(`Hasta: ${$("date-to").value}`);
+  if ($("only-alerts").checked) filters.push("Solo alertas");
+  if ($("history-search").value.trim()) filters.push(`Búsqueda: ${$("history-search").value.trim()}`);
+  return filters.length ? filters.join(" · ") : "Todos los registros";
+}
+async function importCsv(file) {
+  if (file.size > 5 * 1024 * 1024) throw new Error("El archivo supera el límite de 5 MB.");
+  const content = (await file.text()).replace(/^\uFEFF/, "");
+  const lines = content.split(/\r?\n/).filter(line => line.trim());
+  if (lines.length < 2) throw new Error("El CSV no contiene filas de lecturas.");
+  const delimiter = lines[0].includes(";") ? ";" : ",";
+  const headers = parseCsvRow(lines[0], delimiter).map(normalizeHeader);
+  const timeIndex = headers.findIndex(header => header === "fecha y hora" || header === "fecha hora");
+  const zoneIndex = headers.indexOf("zona");
+  const tempIndex = headers.findIndex(header => header === "temperatura" || header.startsWith("temperatura "));
+  const noteIndex = headers.findIndex(header => header === "observacion" || header === "nota");
+  if (timeIndex < 0 || zoneIndex < 0 || tempIndex < 0) {
+    throw new Error("Se requieren columnas de Fecha y hora, Zona y Temperatura.");
+  }
+  const candidates = [];
+  let skipped = 0;
+  for (const line of lines.slice(1)) {
+    const fields = parseCsvRow(line, delimiter);
+    const zone = fields[zoneIndex];
+    const temp = fields[tempIndex] === undefined ? null : parseTemp(fields[tempIndex]);
+    const at = fields[timeIndex] === undefined ? null : parseCsvTimestamp(fields[timeIndex]);
+    if (!ZONES.includes(zone) || temp === null || at === null) {
+      skipped += 1;
+      continue;
+    }
+    candidates.push({zone, temp, at, note:noteIndex < 0 ? "" : (fields[noteIndex] || "")});
+  }
+  if (!candidates.length) throw new Error("No se encontraron filas válidas para importar.");
+  const known = new Set(readings.map(readingKey));
+  const fresh = [];
+  let duplicates = 0;
+  for (const row of candidates) {
+    const key = readingKey(row);
+    if (known.has(key)) {
+      duplicates += 1;
+      continue;
+    }
+    known.add(key);
+    fresh.push(row);
+  }
+  readings.push(...fresh);
+  readings.sort((first, second) => first.at - second.at);
+  if (fresh.length) $("chart-zone").value = fresh[fresh.length - 1].zone;
+  const saved = persistReadings();
+  render();
+  const details = [
+    `${fresh.length} lectura${fresh.length === 1 ? "" : "s"} importada${fresh.length === 1 ? "" : "s"}`,
+    duplicates ? `${duplicates} duplicada${duplicates === 1 ? "" : "s"} omitida${duplicates === 1 ? "" : "s"}` : "",
+    skipped ? `${skipped} fila${skipped === 1 ? "" : "s"} inválida${skipped === 1 ? "" : "s"} omitida${skipped === 1 ? "" : "s"}` : "",
+  ].filter(Boolean).join(" · ");
+  setMessage(details + (saved ? "." : ". No se pudo guardar en el navegador; los datos quedan visibles mientras esta página siga abierta."), !saved);
+}
+function updatePreview() {
+  const temperature = parseTemp($("temp").value);
+  const preview = $("preview-state");
+  preview.classList.remove("normal", "alerta");
+  if (temperature === null) {
+    preview.textContent = "Ingresa temperatura";
+    return;
+  }
+  preview.textContent = state(temperature);
+  preview.classList.add(state(temperature).toLowerCase());
+}
+function loadDemoData() {
+  if (readings.length) {
+    setMessage("Vacía el historial para cargar la demostración inicial.", true);
+    return;
+  }
+  const start = Date.now() - 4 * 60 * 60 * 1000;
+  const demo = [
+    {zone:"Recepción", values:[23.0, 24.9, 25.0, 25.1, 25.3], note:"Revisar temperatura durante recepción."},
+    {zone:"Almacenamiento", values:[22.8, 23.6, 24.2, 24.8, 24.9], note:"Productos dentro del rango normal."},
+    {zone:"Despacho", values:[24.0, 24.7, 25.0, 25.2, 24.6], note:"Lecturas de simulación para comparar el umbral."},
+  ];
+  demo.forEach((series, zoneIndex) => {
+    series.values.forEach((temp, index) => {
+      readings.push({
+        zone:series.zone,
+        temp,
+        at:start + (index * 22 + zoneIndex * 5) * 60 * 1000,
+        note:index === series.values.length - 1 ? series.note : "Datos de demostración",
+      });
+    });
+  });
+  readings.sort((first, second) => first.at - second.at);
+  $("chart-zone").value = "Recepción";
+  $("history-zone").value = "";
+  const saved = persistReadings();
+  render();
+  setMessage(`Se cargaron ${readings.length} lecturas de demostración${saved ? "." : "; no se guardarán al cerrar."}`, !saved);
+}
+
+readStoredData();
+addZones();
+$("reading-time").value = localDateTimeValue();
+$("entry").addEventListener("submit", event => {
+  event.preventDefault();
+  const temperature = parseTemp($("temp").value);
+  const zone = $("zone").value;
+  const at = new Date($("reading-time").value).getTime();
+  if (temperature === null) {
+    setMessage("Ingresa una temperatura válida entre −50 y 100 °C, con hasta dos decimales.", true);
+    $("temp").focus();
+    return;
+  }
+  if (!Number.isFinite(at)) {
+    setMessage("Selecciona una fecha y hora válidas.", true);
+    $("reading-time").focus();
+    return;
+  }
+  record(zone, [temperature], at, $("note").value.trim());
+});
+$("temp").addEventListener("input", updatePreview);
+document.querySelectorAll("[data-temp]").forEach(button => button.addEventListener("click", () => {
+  $("temp").value = button.dataset.temp.replace(".", ",");
+  updatePreview();
+  $("temp").focus();
+}));
+$("random-reading").addEventListener("click", () => {
+  const zone = ZONES[Math.floor(Math.random() * ZONES.length)];
+  const temperature = Number((18 + Math.random() * 15).toFixed(1));
+  $("zone").value = zone;
+  $("temp").value = temperature.toFixed(1).replace(".", ",");
+  $("reading-time").value = localDateTimeValue();
+  $("note").value = "Lectura aleatoria para simulación";
+  updatePreview();
+  $("entry").requestSubmit();
+});
+$("load-demo").addEventListener("click", loadDemoData);
+$("series").addEventListener("click", () => record($("zone").value, [23, 24.9, 25, 25.1, 25.3], Date.now(), "Serie de verificación del umbral"));
+$("csv-file").addEventListener("change", async event => {
+  const file = event.target.files[0];
+  if (!file) return;
+  try {
+    await importCsv(file);
+  } catch (error) {
+    setMessage(`No se pudo importar el CSV: ${error.message}`, true);
+  } finally {
+    event.target.value = "";
+  }
+});
+$("chart-zone").addEventListener("change", drawChart);
+$("analytics-range").addEventListener("change", renderAnalytics);
+$("history-search").addEventListener("input", renderHistory);
+document.querySelectorAll("[data-history-sort]").forEach(header => {
+  header.querySelector(".sort-button").addEventListener("click", () => {
+    const key = header.dataset.historySort;
+    historySort = key === historySort.key
+      ? {key, direction:historySort.direction === "asc" ? "desc" : "asc"}
+      : {key, direction:key === "at" ? "desc" : "asc"};
+    renderHistory();
+  });
+});
+["history-zone", "date-from", "date-to", "only-alerts"].forEach(id => $(id).addEventListener("change", renderHistory));
+$("clear-filters").addEventListener("click", () => {
+  $("history-search").value = "";
+  $("history-zone").value = "";
+  $("date-from").value = "";
+  $("date-to").value = "";
+  $("only-alerts").checked = false;
+  renderHistory();
+});
+$("clear-history").addEventListener("click", () => {
+  if (!readings.length || !confirm("¿Vaciar todas las lecturas guardadas en este navegador? Esta acción no se puede deshacer.")) return;
+  readings = [];
+  let cleared = true;
+  try {
+    localStorage.removeItem(STORAGE);
+  } catch {
+    cleared = false;
+  }
+  $("history-zone").value = "";
+  $("history-search").value = "";
+  $("date-from").value = "";
+  $("date-to").value = "";
+  $("only-alerts").checked = false;
+  $("chart-zone").value = ZONES[0];
+  render();
+  setMessage(cleared ? "Historial eliminado." : "No se pudo eliminar el historial del navegador.", !cleared);
+});
+$("export-excel").addEventListener("click", () => {
+  const rows = visibleRows();
+  if (!rows.length) return;
+  const button = $("export-excel");
+  button.disabled = true;
+  button.textContent = "Preparando Excel…";
+  try {
+    const workbook = TemperatureExcel.buildXlsx({
+      readings: rows,
+      zones: ZONES,
+      limit: LIMIT,
+      generatedAt: time.format(Date.now()),
+      filters: excelFilterDescription(),
+      coverImage: makeExcelCover(rows),
+    });
+    const url = URL.createObjectURL(workbook);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `Informe_Monitor_Termico_${localDateStamp()}.xlsx`;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+    setMessage(`Informe Excel generado con ${rows.length} lecturas, resumen por zona y detalle filtrado.`);
+  } catch (error) {
+    const details = error instanceof Error ? error.message : String(error);
+    setMessage(`No se pudo generar el archivo Excel: ${details}`, true);
+  } finally {
+    button.textContent = "▦ Excel (.xlsx)";
+    renderHistory();
+  }
+});
+$("export").addEventListener("click", () => {
+  const rows = visibleRows();
+  if (!rows.length) return;
+  const csvRows = [
+    ["Fecha y hora", "Zona", "Temperatura (°C)", "Estado", "Observación"],
+    ...rows.map(row => [new Date(row.at).toISOString(), row.zone, format.format(row.temp), state(row.temp), row.note || ""]),
+  ];
+  const csv = csvRows.map(row => row.map(csvCell).join(";")).join("\r\n");
+  const url = URL.createObjectURL(new Blob(["\uFEFF", csv], {type:"text/csv;charset=utf-8"}));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "Lecturas_del_almacen.csv";
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+window.addEventListener("resize", drawChart);
+render();
+updatePreview();
+if (storageWarning) setMessage(storageWarning, true);
+</script>
+</body>
+</html>
